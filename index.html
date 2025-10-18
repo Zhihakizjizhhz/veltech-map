@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Map — Vel Tech Multi Tech</title>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <!-- Geocoder plugin -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+  <style>
+    body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    #header { background:#0b5ed7; color:#fff; padding:10px 20px; display:flex; align-items:center; }
+    #header h1 { margin:0; font-size:20px; }
+    #search-container { margin-left:20px; display:flex; gap:10px; }
+    #searchInput { padding:6px; width:200px; border-radius:4px; border:none; }
+    #categoryFilter { padding:6px; border-radius:4px; border:none; }
+    #map { width:100%; height:90vh; }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <h1>Campus Map – Vel Tech Multi Tech</h1>
+    <div id="search-container">
+      <input type="text" id="searchInput" placeholder="Search places inside campus...">
+      <select id="categoryFilter">
+        <option value="all">All</option>
+        <option value="canteen_free">Free Canteen</option>
+        <option value="canteen_paid">Paid Canteen</option>
+        <option value="restroom">Restroom</option>
+        <option value="library">Library</option>
+        <option value="auditorium">Auditorium</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <script>
+    // 1. Initialize the map centered on Vel Tech Multi Tech, Avadi campus
+    const campusLat = 13.176429;   // approximate latitude from source :contentReference[oaicite:1]{index=1}
+    const campusLng =   79.622047;   // approximate longitude from source :contentReference[oaicite:2]{index=2}
+    const map = L.map('map').setView([campusLat, campusLng], 17);
+
+    // 2. Add tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 3. Add geocoder (search box for general map search)
+    L.Control.geocoder({ defaultMarkGeocode: true }).addTo(map);
+
+    // 4. List of campus-places (update with accurate coords)
+    const places = [
+      { name:"Free Canteen", category:"canteen_free",image: "https://i.imgur.com/kVlF9Pr.jpeg",
+        description: "Hostel for girls with canteen and Wi-Fi access.", lat:13.176462, lng:  79.621930 },
+      { name:"Paid Canteen", category:"canteen_paid", lat:13.1582, lng:80.1538 },
+      { name:"Restroom – Main Gate", category:"restroom", lat:13.1574, lng:80.1543 },
+      { name:"Restroom – Block A", category:"restroom", lat:13.1579, lng:80.1548 },
+      { name:"Library", category:"library", lat:13.1580, lng:80.1540 },
+      { name:"Auditorium", category:"auditorium", lat:13.1583, lng:80.1532 }
+    ];
+
+    // 5. Create markers and keep references for filtering/searching
+    const markers = [];
+    places.forEach(p => {
+      const m = L.marker([p.lat, p.lng]).addTo(map)
+        .bindPopup(`<b>${p.name}</b><br>Category: ${p.category}`);
+      m.category = p.category;
+      m.name = p.name.toLowerCase();
+      markers.push(m);
+    });
+
+    // 6. Filtering by category
+    document.getElementById('categoryFilter').addEventListener('change', function(){
+      const sel = this.value;
+      markers.forEach(m => {
+        if (sel === 'all' || m.category === sel) {
+          map.addLayer(m);
+        } else {
+          map.removeLayer(m);
+        }
+      });
+    });
+
+    // 7. Searching by name
+    document.getElementById('searchInput').addEventListener('input', function(){
+      const q = this.value.trim().toLowerCase();
+      markers.forEach(m => {
+        if (m.name.includes(q) || q === "") {
+          map.addLayer(m);
+        } else {
+          map.removeLayer(m);
+        }
+      });
+    });
+
+    // 8. “Get directions” from source to destination feature
+    //    We’ll allow user to click a marker, then a “Directions” button appears in popup that uses Google Maps directions
+
+    // Update popup content to include directions link
+    markers.forEach(m => {
+      const lat = m.getLatLng().lat;
+      const lng = m.getLatLng().lng;
+      const link = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+      m.bindPopup(`<b>${m.name}</b><br>Category: ${m.category}<br><br><a href="${link}" target="_blank">Get directions to here</a>`);
+    });
+
+  </script>
+
+</body>
+</html>
